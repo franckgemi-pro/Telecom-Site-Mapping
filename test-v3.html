@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><meta name="theme-color" content="#102b46"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Carte GPS — Sites prioritaires Sahel</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#102b46;--blue:#1769aa;--bg:#eef3f8;--panel:rgba(255,255,255,.94);--text:#172536;--muted:#64748b;--line:#dbe4ed;--soft:#eef4f9;--accent:#38bdf8;--shadow:0 8px 28px rgba(15,35,58,.18)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+body.dark{--bg:#0b1420;--panel:rgba(15,29,45,.95);--text:#e5edf6;--muted:#a8b6c7;--line:#30445a;--soft:#1c3045;--navy:#d8e9fa;--blue:#38bdf8;--shadow:0 8px 28px rgba(0,0,0,.38)}
+#map{position:absolute;inset:0;z-index:1}
+.top{position:absolute;z-index:2000;top:12px;left:12px;right:12px;max-width:480px;margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.head{display:flex;align-items:center;gap:10px}.brand-wrap{flex:1;min-width:0}.brand{font-weight:800;color:var(--navy);font-size:16px;letter-spacing:.2px}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.icon-btn{width:38px;height:36px;padding:0;font-size:18px;display:grid;place-items:center;background:var(--soft);color:var(--text);border:1px solid var(--line)}
+.stats{display:flex;gap:8px;margin:10px 0}.stat{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:11px;flex:1;color:var(--muted)}.stat b{display:block;font-size:18px;color:var(--blue)}
+input{width:100%;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:11px;font-size:14px;outline:none}input:focus{border-color:var(--blue)}
+.actions{display:flex;gap:6px;margin-top:8px;flex-wrap:nowrap}.actions button{flex:1;min-width:0;padding:10px 6px;font-size:11px;white-space:nowrap}
+button{position:relative;z-index:2001;pointer-events:auto;touch-action:manipulation;cursor:pointer;border:0;border-radius:9px;padding:9px 11px;background:#1769aa;color:#fff;font-weight:700;font-size:12px}
+button.alt{background:var(--soft);color:var(--text);border:1px solid var(--line)}
+.menu{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.menu.open{display:block}.menu-row{display:flex;gap:7px;flex-wrap:wrap}.menu-row button{flex:1}
+.legend{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.4}.status{padding:7px 9px;background:var(--soft);border-radius:8px}
+.bottom{position:absolute;z-index:2000;bottom:12px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);margin:0;display:flex;justify-content:center;gap:8px;pointer-events:none}.bottom button{pointer-events:auto;box-shadow:var(--shadow);flex:0 1 auto;white-space:nowrap;padding:10px 14px;font-size:11px}
+
+.metal-pin-wrap{background:transparent;border:0}
+.metal-pin{position:relative;width:25px;height:25px;margin:2px auto 0;background:linear-gradient(145deg,#aeb8c2 0%,#596675 32%,#263442 70%,#111b25 100%);border:1px solid #d4dbe1;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 5px rgba(0,0,0,.45),inset 1px 1px 2px rgba(255,255,255,.65)}
+.metal-pin span{position:absolute;width:8px;height:8px;left:7px;top:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f5f7f9,#8794a1 65%,#354250);border:1px solid rgba(255,255,255,.7)}
+
+.leaflet-popup-content{min-width:210px}.siteTitle{font-weight:800;color:#102b46;margin-bottom:6px}.coord{font-family:monospace;font-size:12px;background:#f1f5f9;padding:6px;border-radius:6px;word-break:break-all;color:#172536}.prop{font-size:12px;margin:5px 0;color:#26384a}.popbtn{display:inline-block;margin-top:8px;padding:7px 9px;border-radius:7px;background:#1769aa;color:white;text-decoration:none;font-size:12px;border:0}
+.fh-panel{display:none;position:absolute;z-index:1900;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:55vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);backdrop-filter:blur(12px)}.fh-panel.open{display:block}.fh-title{font-weight:800;margin-bottom:8px;color:var(--navy)}.fh-item{padding:9px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5}.fh-item b{color:var(--blue)}.pill{display:inline-block;background:var(--soft);border-radius:20px;padding:3px 7px;margin-top:4px;color:var(--muted)}
+body.dark .leaflet-tile{filter:brightness(.72) invert(1) contrast(.86) hue-rotate(180deg) saturate(.65)}
+
+.top.collapsed{right:auto;width:auto;max-width:none;padding:8px;border-radius:13px}
+.top.collapsed .brand-wrap,.top.collapsed .stats,.top.collapsed #search,.top.collapsed .actions,.top.collapsed .menu,.top.collapsed #gpsStatus{display:none}
+.top.collapsed .head{gap:0}
+.top.collapsed .icon-btn#themeBtn{display:none}
+.top.collapsed .icon-btn#menuBtn{width:42px;height:42px;font-size:20px}
+
+@media(min-width:700px){.top{left:18px;right:auto;top:18px}.bottom{left:50%;right:auto;bottom:18px}.fh-panel{right:18px;top:18px;max-width:360px}}
+@media(max-width:390px){.top{left:7px;right:7px;top:7px;padding:9px}.brand{font-size:14px}.sub{font-size:10px}.stats{margin:7px 0}.actions{gap:4px}.actions button{font-size:10px;padding:9px 3px}.bottom{left:50%;right:auto;bottom:7px;gap:6px}.bottom button{padding:9px 10px;font-size:10px}}
+</style></head><body><div id="map"></div>
+<div class="top">
+  <div class="head">
+    <button class="icon-btn" id="menuBtn" type="button" aria-label="Ouvrir le menu">☰</button>
+    <div class="brand-wrap"><div class="brand">📡 SITES PRIORITAIRES SAHEL</div><div class="sub">TELECOM SITE MAPPING · V3</div></div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Changer le thème">🌙</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="siteCount">—</b>Sites GPS</div>
+    <div class="stat"><b id="linkCount">—</b>Liaisons FH</div>
+    <div class="stat"><b id="visitCount">0</b>Actions locales</div>
+  </div>
+  <input id="search" placeholder="Rechercher un site…" autocomplete="off">
+  <div class="actions">
+    <button id="showAllBtn" type="button">Tous les sites</button>
+    <button class="alt" id="toggleLinksBtn" type="button">FH : ON</button>
+    <button class="alt" id="locateBtn" type="button">📍 Position</button>
+  </div>
+  <div class="menu" id="mainMenu">
+    <div class="menu-row">
+      <button class="alt" id="fhPanelBtn" type="button">Détails des liaisons FH</button>
+      <button class="alt" id="exportBtn" type="button">Exporter CSV</button>
+      <button class="alt" id="offlineBtn" type="button">Mode terrain</button>
+    </div>
+    <div class="legend">Mode terrain : conserve les données et permet d'utiliser le GPS si le navigateur le permet. Le fond cartographique nécessite une connexion ou des tuiles préchargées.</div>
+  </div>
+  <div class="legend status" id="gpsStatus" role="status">GPS : non activé. Appuyez sur « Position » pour démarrer.</div>
+</div>
+<div class="fh-panel" id="fhPanel"><div class="fh-title">📡 Analyse des liaisons FH <button class="alt" id="closeFhBtn" style="float:right;padding:4px 8px">Fermer</button></div><div id="fhList"></div></div>
+<div class="bottom"><button id="googleMapsBtn" type="button">Ouvrir Google Maps ↗</button><button id="quickExportBtn" type="button">Exporter CSV</button></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+const DATA={"sites": [{"name": "Zamatawa/ Zama Taoua", "lat": 13.725380555555555, "lon": 6.0669861111111105, "props": {"Azimut vrai": "299.36°", "Angle vertical": "-0.10°", "Indicatif": "7575TAH", "Canal": "16l", "Fréquence design": "7747.7", "Puissance TX": "28.50 dBm", "RSL max reçu": "-12.50 dBm", "Diamètre antenne": "1.22 m", "Hauteur antenne": "60.00 m"}}, {"name": "EROUFA_772", "lat": 13.819055555555556, "lon": 5.896472222222222, "props": {"Azimut vrai": "119.32°", "Angle vertical": "-0.04°", "Indicatif": "EROUFA_772", "Canal": "16h", "Fréquence design": "8059.02", "Puissance TX": "28.50 dBm", "RSL max reçu": "-12.50 dBm", "Diamètre antenne": "1.22 m", "Hauteur antenne": "50.00 m", "Hauteur pylône": "50.00 m"}}, {"name": "REP TACHA  ATEFOUN_RPT4", "lat": 13.89111111111111, "lon": 6.183611111111111, "props": {"Azimut vrai": "277.76°", "Angle vertical": "-0.03°", "Indicatif": "C_RPT4MAR_09", "Canal": "6l", "Fréquence design": "7080.V", "Puissance TX": "25.00 dBm", "RSL max reçu": "-20.00 dBm", "Diamètre antenne": "0.90 m", "Hauteur antenne": "25.00 m"}}, {"name": "TOUBOURAWA NEW SITE", "lat": 13.906947222222223, "lon": 6.0644527777777775, "props": {"Azimut vrai": "97.73°", "Angle vertical": "-0.06°", "Canal": "6h", "Fréquence design": "6740.V", "Puissance TX": "25.00 dBm", "RSL max reçu": "-20.00 dBm", "Diamètre antenne": "0.90 m", "Hauteur antenne": "35.00 m"}}, {"name": "DAOULERE TOUDOU NEW SITE", "lat": 14.254808333333333, "lon": 4.947197222222222, "props": {"Azimut vrai": "247.04°", "Angle vertical": "-0.10°", "Canal": "4l", "Fréquence design": "7080.V", "Puissance TX": "25.00 dBm", "RSL max reçu": "-20.00 dBm", "Diamètre antenne": "1.20 m", "Hauteur antenne": "35.00 m"}}, {"name": "GOUGOUHEMA_785", "lat": 14.199472222222223, "lon": 4.813416666666667, "props": {"Azimut vrai": "67.00°", "Angle vertical": "-0.01°", "Indicatif": "C_785TAH3", "Canal": "4h", "Fréquence design": "6740.V", "Puissance TX": "25.00 dBm", "RSL max reçu": "-20.00 dBm", "Diamètre antenne": "1.20 m", "Hauteur antenne": "25.00 m"}}, {"name": "in_Guina", "lat": 14.561602777777779, "lon": 5.263241666666667, "props": {"Azimut vrai": "272.31°", "Angle vertical": "-0.14°", "Indicatif": "7504TAH", "Canal": "8l", "Fréquence design": "8088.67V", "Puissance TX": "21.00 dBm", "Diamètre antenne": "0.90 m", "Hauteur antenne": "30.00 m", "Hauteur pylône": "50.00 m"}}, {"name": "GATARWA NEW", "lat": 14.5647, "lon": 5.1839, "props": {"Azimut vrai": "92.29°", "Angle vertical": "0.08°", "Canal": "8h", "Fréquence design": "7777.35V", "Puissance TX": "21.00 dBm", "Diamètre antenne": "0.90 m", "Hauteur antenne": "30.00 m"}}, {"name": "Djikko - Guidan Tsamia", "lat": 13.780311111111113, "lon": 5.0329749999999995, "props": {"Azimut vrai": "274.38°", "Angle vertical": "0.16°", "Indicatif": "7541TAH", "Canal": "1l", "Fréquence design": "6404.79V", "Puissance TX": "30.00 dBm", "Diamètre antenne": "1.83 m", "Hauteur antenne": "40.00 m"}}, {"name": "REP TAFOUKA_RPT12", "lat": 13.787888888888888, "lon": 4.931472222222222, "props": {"Azimut vrai": "94.36°", "Angle vertical": "-0.24°", "Indicatif": "C_RPT12TAH_08", "Canal": "1h", "Fréquence design": "6152.75V", "Puissance TX": "30.00 dBm", "Diamètre antenne": "1.83 m", "Hauteur antenne": "50.00 m"}}, {"name": "REP DIOTA_RPT6ZIN_11", "lat": 13.693611111111112, "lon": 8.323416666666667, "props": {"Azimut vrai": "50.43°", "Angle vertical": "0.00°", "Indicatif": "C_RPT6ZIN11", "Canal": "7l", "Fréquence design": "6404.79V", "Puissance TX": "25.00 dBm", "RSL max reçu": "-20.00 dBm", "Diamètre antenne": "0.90 m", "Hauteur antenne": "25.00 m"}}, {"name": "Tawalala", "lat": 13.757033333333334, "lon": 8.401933333333334, "props": {"Azimut vrai": "230.44°", "Angle vertical": "-0.08°", "Indicatif": "8565ZIN", "Canal": "7h", "Fréquence design": "6152.75V", "Puissance TX": "25.00 dBm", "RSL max reçu": "-20.00 dBm", "Diamètre antenne": "0.90 m", "Hauteur antenne": "45.00 m"}}, {"name": "KANTCHE_817", "lat": 13.539055555555555, "lon": 8.464555555555554, "props": {"Azimut vrai": "268.10°", "Angle vertical": "0.18°", "Indicatif": "C_817ZIN3", "Canal": "16h", "Fréquence design": "8118.32V", "Puissance TX": "19.00 dBm", "Diamètre antenne": "1.22 m", "Hauteur antenne": "30.00 m"}}, {"name": "Ichirnawa Leko", "lat": 13.535016666666667, "lon": 8.341272222222223, "props": {"Azimut vrai": "88.07°", "Angle vertical": "-0.27°", "Indicatif": "8562ZIN", "Canal": "16l", "Fréquence design": "7807.V", "Puissance TX": "19.00 dBm", "Diamètre antenne": "1.22 m", "Hauteur antenne": "50.00 m"}}], "links": [{"a": "Zamatawa/ Zama Taoua", "b": "EROUFA_772", "coords": [[13.725380555555555, 6.0669861111111105], [13.819055555555556, 5.896472222222222]], "frequency": "7747.7", "az1": "299.36", "az2": "119.32"}, {"a": "REP TACHA  ATEFOUN_RPT4", "b": "TOUBOURAWA NEW SITE", "coords": [[13.89111111111111, 6.183611111111111], [13.906947222222223, 6.0644527777777775]], "frequency": "7080.V", "az1": "277.76", "az2": "97.73"}, {"a": "DAOULERE TOUDOU NEW SITE", "b": "GOUGOUHEMA_785", "coords": [[14.254808333333333, 4.947197222222222], [14.199472222222223, 4.813416666666667]], "frequency": "7080.V", "az1": "247.04", "az2": "67.00"}, {"a": "in_Guina", "b": "GATARWA NEW", "coords": [[14.561602777777779, 5.263241666666667], [14.5647, 5.1839]], "frequency": "8088.67V", "az1": "272.31", "az2": "92.29"}, {"a": "Djikko - Guidan Tsamia", "b": "REP TAFOUKA_RPT12", "coords": [[13.780311111111113, 5.0329749999999995], [13.787888888888888, 4.931472222222222]], "frequency": "6404.79V", "az1": "274.38", "az2": "94.36"}, {"a": "REP DIOTA_RPT6ZIN_11", "b": "Tawalala", "coords": [[13.693611111111112, 8.323416666666667], [13.757033333333334, 8.401933333333334]], "frequency": "6404.79V", "az1": "50.43", "az2": "230.44"}, {"a": "KANTCHE_817", "b": "Ichirnawa Leko", "coords": [[13.539055555555555, 8.464555555555554], [13.535016666666667, 8.341272222222223]], "frequency": "8118.32V", "az1": "268.10", "az2": "88.07"}]};
+const map=L.map('map',{zoomControl:true}).setView([13.9,6.1],7);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
+const markers=[],byName={};let lineLayer=L.layerGroup().addTo(map),linesVisible=true;
+function coordText(s){return s.lat.toFixed(7)+', '+s.lon.toFixed(7)}
+function popup(s){let props=Object.entries(s.props||{}).map(([k,v])=>`<div class="prop"><b>${k} :</b> ${v}</div>`).join('');let q=encodeURIComponent(s.lat+','+s.lon);return `<div class="siteTitle">${esc(s.name)}</div><div class="coord">${coordText(s)}</div><button class="popbtn" onclick="copyCoord('${s.lat}, ${s.lon}')">Copier GPS</button> <a class="popbtn" target="_blank" href="https://www.google.com/maps?q=${q}">Google Maps</a><hr>${props||'<small>Aucune autre propriété renseignée.</small>'}`}
+function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const sitePinIcon=L.divIcon({className:'metal-pin-wrap',html:'<div class="metal-pin"><span></span></div>',iconSize:[28,36],iconAnchor:[14,34],popupAnchor:[0,-31]});
+DATA.sites.forEach(s=>{let m=L.marker([s.lat,s.lon],{icon:sitePinIcon}).bindPopup(popup(s));m.addTo(map);markers.push({site:s,marker:m});byName[s.name]=m});
+DATA.links.forEach(l=>{let line=L.polyline(l.coords,{color:'#e47725',weight:3,opacity:.8,dashArray:'7 6'});line.bindTooltip(esc(l.a)+' ↔ '+esc(l.b));lineLayer.addLayer(line)});
+document.getElementById('siteCount').textContent=DATA.sites.length;document.getElementById('linkCount').textContent=DATA.links.length;
+function showAll(){let g=L.featureGroup(markers.map(x=>x.marker));map.fitBounds(g.getBounds().pad(.12))}showAll();
+function toggleLinks(){if(linesVisible){map.removeLayer(lineLayer)}else{lineLayer.addTo(map)}linesVisible=!linesVisible}
+function copyCoord(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>alert('Coordonnées copiées : '+t)).catch(()=>prompt('Copiez les coordonnées',t))}else prompt('Copiez les coordonnées',t)}
+let myPositionMarker=null;const LAST_POS_KEY='sahel_sites_last_position_v1';
+function setGpsMessage(msg){let el=document.getElementById('gpsStatus');if(el)el.textContent=msg;}
+function saveAndShowPosition(lat,lon,accuracy){const pos={lat,lon,accuracy,at:Date.now()};try{localStorage.setItem(LAST_POS_KEY,JSON.stringify(pos))}catch(e){}if(myPositionMarker)map.removeLayer(myPositionMarker);myPositionMarker=L.circleMarker([lat,lon],{radius:9,color:'#1769aa',fillColor:'#38a5ed',fillOpacity:.9,weight:3}).addTo(map).bindPopup('Votre position<br>Précision estimée : '+Math.round(accuracy||0)+' m');map.setView([lat,lon],15);myPositionMarker.openPopup();setGpsMessage('Position GPS obtenue — précision ±'+Math.round(accuracy||0)+' m');}
+function locateMe(){if(!window.isSecureContext){setGpsMessage('La localisation nécessite une page HTTPS.');return}if(!navigator.geolocation){setGpsMessage('Géolocalisation non prise en charge par ce navigateur.');return}setGpsMessage('Recherche de la position GPS… Activez la localisation Android et autorisez Chrome.');let used=false;const ok=pos=>{used=true;saveAndShowPosition(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy)};const fail=err=>{if(used)return;let msg=err.code===1?'Autorisation refusée : Chrome doit avoir accès à la position.':err.code===2?'Position indisponible : activez la localisation GPS Android et essayez à ciel ouvert.':'Recherche trop longue : gardez la localisation activée et réessayez.';try{const old=JSON.parse(localStorage.getItem(LAST_POS_KEY)||'null');if(old&&old.lat&&old.lon){if(myPositionMarker)map.removeLayer(myPositionMarker);myPositionMarker=L.circleMarker([old.lat,old.lon],{radius:9,color:'#d97706'}).addTo(map).bindPopup('Dernière position connue<br>'+new Date(old.at).toLocaleString());map.setView([old.lat,old.lon],14);setGpsMessage(msg+' Dernière position connue affichée (pas la position actuelle).');return}}catch(e){}setGpsMessage(msg)};navigator.geolocation.getCurrentPosition(ok,fail,{enableHighAccuracy:true,timeout:25000,maximumAge:0});}
+map.on('locationfound',e=>saveAndShowPosition(e.latlng.lat,e.latlng.lng,e.accuracy));
+
+document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();let found=markers.filter(x=>x.site.name.toLowerCase().includes(q));markers.forEach(x=>{if(q&&!x.site.name.toLowerCase().includes(q)){if(map.hasLayer(x.marker))map.removeLayer(x.marker)}else if(!map.hasLayer(x.marker))x.marker.addTo(map)});if(q&&found.length){map.setView([found[0].site.lat,found[0].site.lon],12);if(found.length===1)found[0].marker.openPopup()}});
+document.getElementById('showAllBtn').addEventListener('click',showAll);document.getElementById('toggleLinksBtn').addEventListener('click',toggleLinks);document.getElementById('locateBtn').addEventListener('click',locateMe);document.getElementById('googleMapsBtn').addEventListener('click',()=>window.open('https://www.google.com/maps','_blank'));document.getElementById('exportBtn').addEventListener('click',exportCSV);
+function exportCSV(){let rows=[['Nom du site','Latitude','Longitude','GPS à copier'],...DATA.sites.map(s=>[s.name,s.lat,s.lon,coordText(s)])];let csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Sites_Prioritaires_Sahel_GPS.csv';a.click();URL.revokeObjectURL(a.href)}
+
+/* ===== V3 MENU, THEME, FH DETAILS AND FIELD MODE ===== */
+const menuBtn=document.getElementById('menuBtn'),mainMenu=document.getElementById('mainMenu');
+const topPanel=document.querySelector('.top');menuBtn.addEventListener('click',()=>{topPanel.classList.toggle('collapsed');menuBtn.textContent=topPanel.classList.contains('collapsed')?'☰':'✕';});
+const themeBtn=document.getElementById('themeBtn');
+function applyTheme(mode){document.body.classList.toggle('dark',mode==='dark');themeBtn.textContent=mode==='dark'?'☀️':'🌙';try{localStorage.setItem('sahel_map_theme',mode)}catch(e){}}
+let savedTheme='light';try{savedTheme=localStorage.getItem('sahel_map_theme')||'light'}catch(e){}
+applyTheme(savedTheme);
+themeBtn.addEventListener('click',()=>applyTheme(document.body.classList.contains('dark')?'light':'dark'));
+function distanceKm(a,b){const R=6371,toRad=x=>x*Math.PI/180;const dLat=toRad(b[0]-a[0]),dLon=toRad(b[1]-a[1]);const x=Math.sin(dLat/2)**2+Math.cos(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+function renderFhList(){const el=document.getElementById('fhList');el.innerHTML=DATA.links.map((l,i)=>{const a=DATA.sites.find(s=>s.name===l.a),b=DATA.sites.find(s=>s.name===l.b);const d=a&&b?distanceKm([a.lat,a.lon],[b.lat,b.lon]):0;return `<div class="fh-item"><b>${i+1}. ${esc(l.a)}</b> ↔ <b>${esc(l.b)}</b><br>Distance GPS indicative : ${d.toFixed(2)} km<br>Fréquence design : ${esc(l.frequency||'Non renseignée')}<br>Azimut A : ${esc(l.az1||'—')}° · Azimut B : ${esc(l.az2||'—')}°<br><span class="pill">Distance géographique, pas longueur radio calculée</span></div>`}).join('')}
+renderFhList();
+const fhPanel=document.getElementById('fhPanel');
+document.getElementById('fhPanelBtn').addEventListener('click',()=>fhPanel.classList.toggle('open'));
+document.getElementById('closeFhBtn').addEventListener('click',()=>fhPanel.classList.remove('open'));
+document.getElementById('offlineBtn').addEventListener('click',()=>{try{localStorage.setItem('sahel_map_field_mode','1');localStorage.setItem('sahel_map_data_backup',JSON.stringify(DATA));}catch(e){}setGpsMessage('Mode terrain activé : données sauvegardées sur cet appareil. Le fond de carte peut rester indisponible sans Internet.');mainMenu.classList.remove('open');menuBtn.textContent='☰';});
+let localActions=0;try{localActions=Number(localStorage.getItem('sahel_map_local_actions')||0)}catch(e){}
+function countAction(){localActions++;try{localStorage.setItem('sahel_map_local_actions',String(localActions))}catch(e){}const n=document.getElementById('visitCount');if(n)n.textContent=localActions}
+document.getElementById('showAllBtn').addEventListener('click',countAction);
+document.getElementById('locateBtn').addEventListener('click',countAction);
+document.getElementById('toggleLinksBtn').addEventListener('click',()=>{countAction();document.getElementById('toggleLinksBtn').textContent=linesVisible?'FH : OFF':'FH : ON'});
+document.getElementById('search').addEventListener('input',()=>{if(document.getElementById('search').value.trim())countAction()});
+document.getElementById('visitCount').textContent=localActions;
+document.getElementById('quickExportBtn').addEventListener('click',exportCSV);
+document.getElementById('exportBtn').addEventListener('click',()=>{exportCSV();countAction()});
+
+</script></body></html>
